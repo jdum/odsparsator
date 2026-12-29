@@ -125,6 +125,12 @@ from odsparsator import odsparsator
 content = odsparsator.ods_to_python("sample1.ods")
 ```
 
+Both `ods_to_python` and `ods_to_json` accept an input path (a `str`,
+`pathlib.Path`, or UTF-8 encoded filename as `bytes`), an `io.BytesIO` stream
+containing an ODS document, or an initialized `odfdo.Container` holding one.
+To parse raw ODS bytes, pass them wrapped in `BytesIO`, not directly.
+The output path for `ods_to_json` remains a `str` or `pathlib.Path`.
+
 ## Principle
 
 -  A document is a list or dict containing tabs,

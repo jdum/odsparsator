@@ -1,5 +1,8 @@
 import json
+from io import BytesIO
 from pathlib import Path
+
+from odfdo import Container, Document, Table
 
 import odsparsator.odsparsator as parser
 
@@ -49,3 +52,33 @@ def test_load_json(tmp_path):
             content = json.load(rfile)
         assert isinstance(content, dict)
         assert isinstance(content["body"], list)
+
+
+def test_input_types(tmp_path):
+    doc = Document("spreadsheet")
+    doc.body.clear()
+    table = Table("items", width=2, height=1)
+    table.set_values([["café", 7]])
+    doc.body.append(table)
+    path = tmp_path / "données.ods"
+    doc.save(path)
+    ods_bytes = path.read_bytes()
+    expected = {"body": [{"name": "items", "table": [["café", 7]]}]}
+
+    inputs = (
+        lambda: str(path),
+        lambda: path,
+        lambda: str(path).encode("utf8"),
+        lambda: BytesIO(ods_bytes),
+        lambda: Container(BytesIO(ods_bytes)),
+    )
+    for i, make_input in enumerate(inputs):
+        assert (
+            parser.ods_to_python(input_path=make_input(), export_minimal=True)
+            == expected
+        )
+        output = tmp_path / f"input_{i}.json"
+        parser.ods_to_json(
+            input_path=make_input(), output_path=output, export_minimal=True
+        )
+        assert json.loads(output.read_text(encoding="utf8")) == expected

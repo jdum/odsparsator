@@ -17,10 +17,11 @@ from __future__ import annotations
 import contextlib
 import json
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from odfdo import Document, Element, Style
+from odfdo import Container, Document, Element, Style
 from odfdo.cell import Cell
 from odfdo.document import Table
 from odfdo.row import Row
@@ -218,19 +219,24 @@ class ODSParsator:
                 }
             )
 
-    def parse_document(self, document_path: Path | str) -> None:
+    def parse_document(
+        self, document_path: Path | str | bytes | BytesIO | Container
+    ) -> None:
         """Parse the input .ods file..
 
         The result is available in self.content or self.content_json.
 
         Args:
-            path (ODF path): Input .ods file.
+            document_path: Input .ods file as a path (str, Path, or UTF-8
+                bytes), a BytesIO stream, or an odfdo Container.
         """
         self.load_document(document_path)
         self.parse()
 
-    def load_document(self, document_path: Path | str) -> None:
-        """Load the ODF file and checks its type."""
+    def load_document(
+        self, document_path: Path | str | bytes | BytesIO | Container
+    ) -> None:
+        """Load the ODF document from a path, BytesIO, or Container and check its type."""
         self.doc = Document(document_path)
         if not self.is_spreadsheet():
             raise ValueError("Input file must be a .ods file.")
@@ -496,7 +502,7 @@ class ODSParsator:
 
 
 def ods_to_json(
-    input_path: Path | str,
+    input_path: Path | str | bytes | BytesIO | Container,
     output_path: Path | str,
     export_minimal: bool = False,
     all_styles: bool = False,
@@ -509,8 +515,9 @@ def ods_to_json(
     The input file must be a .ods ODF file
 
     Args:
-        input_path (str or Path): Path of the .ods file
-        output_path (str or Path or BytesIO): Path of the json output file.
+        input_path: Input .ods file as a path (str, Path, or UTF-8 bytes),
+            a BytesIO stream, or an odfdo Container.
+        output_path (str or Path): Path of the json output file.
         export_minimal (bool): Export only values, no styles or formula or col width.
         all_styles (bool): Collect all styles from the input.
         colors (bool): Collect background color of cells.
@@ -530,7 +537,7 @@ def ods_to_json(
 
 
 def ods_to_python(
-    input_path: Path | str,
+    input_path: Path | str | bytes | BytesIO | Container,
     export_minimal: bool = False,
     use_decimal: bool = False,
     all_styles: bool = False,
@@ -543,7 +550,8 @@ def ods_to_python(
     The input file must be a .ods ODF file
 
     Args:
-        input_path (str or Path): Path of the .ods file
+        input_path: Input .ods file as a path (str, Path, or UTF-8 bytes),
+            a BytesIO stream, or an odfdo Container.
         export_minimal (bool): Export only values, no styles or formula or col width.
         use_decimal (bool): Use Decimal(), DateTime() for the cell values.
         all_styles (bool): Collect all styles from the input.
